@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CUREVA • Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css?family=Poppins:400,600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body, html {
+      height: 100%;
+      font-family: 'Poppins', Arial, sans-serif;
+      background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+      color: #fff;
+      overflow: hidden;
+      position: relative;
+    }
+    .overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 50%, transparent 0%, rgba(15, 12, 41, 0.4) 100%);
+      z-index: 0; pointer-events: none;
+    }
+    .app {
+      position: relative; z-index: 2; min-height: 100vh;
+      padding: 36px 0; color: #fff; display: flex; flex-direction: column; align-items: center;
+    }
+    .topbar {
+      width: 96vw; max-width: 1240px; margin: 0 auto 24px auto;
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255,255,255,0.10); padding: 14px 24px; border-radius: 18px;
+      backdrop-filter: blur(14px); box-shadow: 0 8px 32px rgba(31,38,135,0.20);
+      border: 1px solid rgba(255,255,255,0.10); gap: 10px; flex-wrap: wrap;
+    }
+    .brand h1 {
+      font-size: 1.4rem; font-weight: 700;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      letter-spacing: 2px; text-shadow: 0 0 20px rgba(102,126,234,0.5);
+    }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab {
+      background: transparent; border: 2px solid rgba(255,255,255,0.20);
+      padding: 8px 16px; border-radius: 20px; cursor: pointer; color: #fff;
+      font-family: inherit; font-weight: 600; transition: 0.25s; letter-spacing: 0.5px;
+    }
+    .tab.active, .tab:hover { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-color: #764ba2; box-shadow: 0 4px 16px rgba(102,126,234,0.40); }
+    .btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none; padding: 8px 18px; font-size: 0.95rem; color: #fff; border-radius: 18px; cursor: pointer;
+      transition: all 0.25s; box-shadow: 0 4px 20px rgba(102,126,234,0.20); font-weight: 600; letter-spacing: 0.6px;
+    }
+    .btn:hover { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); transform: translateY(-2px) scale(1.02); }
+    .btn.danger { background: linear-gradient(135deg, #f44336 0%, #f093fb 100%); }
+    .btn.secondary { background: transparent; border: 1px solid rgba(255,255,255,0.18); box-shadow: none; }
+    .card {
+      background: rgba(255,255,255,0.08); border-radius: 22px;
+      box-shadow: 0 8px 32px rgba(31,38,135,0.37); backdrop-filter: blur(18px);
+      padding: 24px 22px; margin: 14px 0; max-width: 1200px; width: 96vw; border: 1px solid rgba(255,255,255,0.1);
+    }
+    section { display: none; }
+    section.active { display: block; }
+    h2, h3 { margin-bottom: 10px; font-weight: 700; letter-spacing: 1px; }
+    p, label { margin: 0 0 10px 0; font-size: 1.01rem; color: #f0f0f0; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(260px, 1fr)); gap: 14px; }
+    .list {
+      margin-top: 6px;
+    }
+    .item {
+      background: rgba(255,255,255,0.13); padding: 16px; margin: 10px 0; border-radius: 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border: 1px solid rgba(255,255,255,0.08);
+    }
+    .status { padding: 4px 12px; border-radius: 14px; font-size: 12px; font-weight: 700; }
+    .status.ok { background: linear-gradient(90deg, #00d4ff, #4CAF50); }
+    .status.warn { background: linear-gradient(90deg, #f093fb, #f44336); }
+    .search-bar { display:flex; gap:8px; margin:6px 0 10px; flex-wrap: wrap; }
+    input, select { width: 100%; max-width: 260px; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.18); outline: none; background: rgba(255,255,255,0.15); color: #fff; }
+    .toast { position: fixed; top: 22px; right: 24px; background: linear-gradient(135deg, #f093fb 0%, #764ba2 100%); color: #fff; padding: 12px 16px; border-radius: 12px; z-index: 2000; font-weight: 600; box-shadow: 0 2px 14px rgba(245,87,108,0.20); display: none; }
+    @media (max-width: 900px) {
+      .topbar { flex-direction: column; gap: 12px; padding: 14px 10px; width: 98vw; }
+      .app { padding: 16px 0; }
+      .card { padding: 18px 12px; width: 98vw; max-width: 99vw; }
+    }
+  </style>
+  <script src="api-config.js"></script>
+  <link rel="stylesheet" href="enhanced-styles.css">
+  <script src="config.js"></script>
+  <script src="auth.js"></script>
+  <script src="dashboard.js"></script>
+</head>
+<body>
+  <div class="overlay"></div>
+  <div class="toast" id="toast"></div>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand"><h1>CUREVA • Admin</h1></div>
+      <div class="nav">
+        <button class="tab active" data-tab="overview">Overview</button>
+        <button class="tab" data-tab="hospitals">Hospitals</button>
+        <button class="tab" data-tab="patients">Patients</button>
+        <button class="tab" data-tab="about">About</button>
+        <button class="btn secondary" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <section id="overview" class="active">
+      <div class="card">
+        <h2>Overview</h2>
+        <div class="grid">
+          <div class="card" style="margin:0">
+            <h3>System Stats</h3>
+            <div id="stats">Loading...</div>
+          </div>
+          <div class="card" style="margin:0">
+            <h3>API Base</h3>
+            <div class="search-bar">
+              <input id="apiBaseInput" placeholder="https://xxxx-xx-xx-xx.ngrok-free.app" />
+              <button class="btn" onclick="applyApiBase()">Set API</button>
+            </div>
+            <small id="apiBaseInfo"></small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="hospitals">
+      <div class="card">
+        <h2>Hospitals</h2>
+        <div class="search-bar">
+          <input id="searchHospital" placeholder="Search by name or city" oninput="filterHospitals()" />
+          <select id="filterState" onchange="filterHospitals()">
+            <option value="">All States</option>
+          </select>
+          <button class="btn secondary" onclick="reloadHospitals()">Reload</button>
+        </div>
+        <div id="hospitalsLoading" class="list">Loading hospitals...</div>
+        <div id="hospitalsList" class="list"></div>
+      </div>
+    </section>
+
+    <section id="patients">
+      <div class="card">
+        <h2>Patients</h2>
+        <div class="search-bar">
+          <input id="searchPatient" placeholder="Search by name or email" oninput="filterPatients()" />
+          <button class="btn secondary" onclick="reloadPatients()">Reload</button>
+        </div>
+        <div id="patientsLoading" class="list">Loading patients...</div>
+        <div id="patientsList" class="list"></div>
+      </div>
+    </section>
+
+    <section id="about">
+      <div class="card">
+        <h2>About Admin</h2>
+        <p>Manage hospitals and patients. Uses the same CUREVA theme and API base configuration.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // --- API base helpers (fallback to ensure available) ---
+    function getQueryParam(name) { const p = new URLSearchParams(window.location.search); return p.get(name); }
+    function getApiBaseFromStorageOrQuery() {
+      const fromQuery = getQueryParam('api');
+      if (fromQuery) { try { localStorage.setItem('apiBase', fromQuery); } catch(e) {} return fromQuery; }
+      const stored = localStorage.getItem('apiBase');
+      return stored || (typeof window.API_BASE === 'string' ? window.API_BASE : '');
+    }
+    function getApiBase() { const base = getApiBaseFromStorageOrQuery(); return base || ''; }
+    function makeUrl(path) { const base = getApiBase(); if (!base) return path; return `${base.replace(/\/$/, '')}${path.startsWith('/') ? '' : '/'}${path}`; }
+    function applyApiBase() {
+      const input = document.getElementById('apiBaseInput');
+      const value = (input.value || '').trim();
+      if (!value) {
+        localStorage.removeItem('apiBase');
+        document.getElementById('apiBaseInfo').textContent = 'API base cleared. Using default from api-config.js or relative paths.';
+        showToast('API base cleared');
+        return;
+      }
+      try { localStorage.setItem('apiBase', value); } catch(e) {}
+      document.getElementById('apiBaseInfo').textContent = `Current API: ${value}`;
+      showToast('API base set');
+    }
+    function initializeApiBaseUI() {
+      const base = getApiBase();
+      const input = document.getElementById('apiBaseInput');
+      const info = document.getElementById('apiBaseInfo');
+      if (input) input.value = base;
+      if (info) info.textContent = base ? `Current API: ${base}` : (window.API_BASE ? `Using default API: ${window.API_BASE}` : 'No API set');
+    }
+
+    // show toast
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.style.display = 'block';
+      toast.style.background = type === 'error' ? 'linear-gradient(135deg, #f44336 0%, #f093fb 100%)' : 'linear-gradient(135deg, #f093fb 0%, #764ba2 100%)';
+      setTimeout(() => { toast.style.display = 'none'; }, 2500);
+    }
+
+    // globals
+    let hospitals = [];
+    let patients = [];
+
+    window.onload = function() {
+      initializeApiBaseUI();
+      attachTabs();
+      loadStats();
+      reloadHospitals();
+      reloadPatients();
+    };
+
+    function attachTabs() {
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+          btn.classList.add('active');
+          document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+          document.getElementById(btn.dataset.tab).classList.add('active');
+        });
+      });
+    }
+
+    function authHeaders() {
+      const token = localStorage.getItem('token');
+      return token ? { 'Authorization': `Bearer ${token}` } : {};
+    }
+
+    async function loadStats() {
+      try {
+        // Try to fetch counts if backend supports admin endpoints; otherwise fallback to local lengths
+        const [hRes, pRes] = await Promise.all([
+          fetch(makeUrl('/api/hospitals/count'), { headers: { ...authHeaders() } }).catch(()=>null),
+          fetch(makeUrl('/api/patients/count'), { headers: { ...authHeaders() } }).catch(()=>null)
+        ]);
+        let hospitalsCount = hospitals.length, patientsCount = patients.length;
+        if (hRes && hRes.ok) { const d = await hRes.json(); hospitalsCount = d.count ?? hospitalsCount; }
+        if (pRes && pRes.ok) { const d = await pRes.json(); patientsCount = d.count ?? patientsCount; }
+        document.getElementById('stats').innerHTML = `
+          <p><strong>Total Hospitals:</strong> ${hospitalsCount}</p>
+          <p><strong>Total Patients:</strong> ${patientsCount}</p>
+          <p><strong>API Base:</strong> ${getApiBase() || '(not set, using default/relative)'}</p>
+        `;
+      } catch(e) {
+        document.getElementById('stats').textContent = 'Unable to load stats.';
+      }
+    }
+
+    // --- Hospitals ---
+    async function reloadHospitals() {
+      document.getElementById('hospitalsLoading').style.display = 'block';
+      document.getElementById('hospitalsList').innerHTML = '';
+      try {
+        const res = await fetch(makeUrl('/api/hospitals'), { headers: { ...authHeaders() } });
+        if (res.ok) {
+          const data = await res.json();
+          hospitals = data.data?.hospitals || data.hospitals || data || [];
+        } else {
+          hospitals = JSON.parse(localStorage.getItem('hospitals') || '[]');
+        }
+      } catch (e) {
+        hospitals = JSON.parse(localStorage.getItem('hospitals') || '[]');
+      }
+      populateHospitalStates();
+      renderHospitals(hospitals);
+      document.getElementById('hospitalsLoading').style.display = 'none';
+      loadStats();
+    }
+
+    function populateHospitalStates() {
+      const sel = document.getElementById('filterState');
+      const states = Array.from(new Set(hospitals.map(h => h.state).filter(Boolean))).sort();
+      sel.innerHTML = '<option value="">All States</option>' + states.map(s=>`<option value="${s}">${s}</option>`).join('');
+    }
+
+    function filterHospitals() {
+      const q = (document.getElementById('searchHospital').value || '').toLowerCase();
+      const st = document.getElementById('filterState').value;
+      const filtered = hospitals.filter(h => {
+        const text = `${h.name||''} ${h.city||''}`.toLowerCase();
+        const stateOk = !st || h.state === st;
+        return text.includes(q) && stateOk;
+      });
+      renderHospitals(filtered);
+    }
+
+    function renderHospitals(list) {
+      const container = document.getElementById('hospitalsList');
+      if (!list || list.length === 0) { container.innerHTML = '<p>No hospitals found.</p>'; return; }
+      container.innerHTML = list.map(h => `
+        <div class="item">
+          <div>
+            <strong>${h.name || '—'}</strong><br>
+            <small>${h.city || '—'}, ${h.state || '—'}</small>
+            ${h.email ? `<br><small>${h.email}</small>` : ''}
+            ${h.phone ? `<br><small>📞 ${h.phone}</small>` : ''}
+          </div>
+          <div>
+            <button class="btn" onclick="viewHospital('${h._id||''}')">View</button>
+            <button class="btn danger" onclick="deleteHospital('${h._id||''}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function viewHospital(id) {
+      if (!id) { showToast('Missing hospital id', 'error'); return; }
+      window.open(`hospital-dashboard.html?hospitalId=${id}`, '_blank');
+    }
+
+    async function deleteHospital(id) {
+      if (!id) return;
+      if (!confirm('Delete this hospital? This action cannot be undone.')) return;
+      try {
+        const res = await fetch(makeUrl(`/api/hospitals/${id}`), { method: 'DELETE', headers: { ...authHeaders() } });
+        if (res.ok) { showToast('Hospital deleted'); reloadHospitals(); }
+        else { const d = await res.json().catch(()=>({})); showToast(d.error?.message || 'Failed to delete', 'error'); }
+      } catch(e) { showToast('Error deleting hospital', 'error'); }
+    }
+
+    // --- Patients ---
+    async function reloadPatients() {
+      document.getElementById('patientsLoading').style.display = 'block';
+      document.getElementById('patientsList').innerHTML = '';
+      try {
+        const res = await fetch(makeUrl('/api/patients'), { headers: { ...authHeaders() } });
+        if (res.ok) {
+          const data = await res.json();
+          patients = data.data?.patients || data.patients || data || [];
+        } else {
+          patients = JSON.parse(localStorage.getItem('patients') || '[]');
+        }
+      } catch (e) {
+        patients = JSON.parse(localStorage.getItem('patients') || '[]');
+      }
+      renderPatients(patients);
+      document.getElementById('patientsLoading').style.display = 'none';
+      loadStats();
+    }
+
+    function filterPatients() {
+      const q = (document.getElementById('searchPatient').value || '').toLowerCase();
+      const filtered = patients.filter(p => {
+        const text = `${p.user?.name || p.name || ''} ${p.user?.email || p.email || ''}`.toLowerCase();
+        return text.includes(q);
+      });
+      renderPatients(filtered);
+    }
+
+    function renderPatients(list) {
+      const container = document.getElementById('patientsList');
+      if (!list || list.length === 0) { container.innerHTML = '<p>No patients found.</p>'; return; }
+      container.innerHTML = list.map(p => {
+        const name = p.user?.name || p.name || '—';
+        const email = p.user?.email || p.email || '';
+        const city = p.city || p.address?.city || '—';
+        return `
+          <div class="item">
+            <div>
+              <strong>${name}</strong><br>
+              ${email ? `<small>${email}</small><br>` : ''}
+              <small>${city}</small>
+            </div>
+            <div>
+              <button class="btn" onclick="viewPatient('${p._id||''}')">View</button>
+              <button class="btn danger" onclick="deletePatient('${p._id||''}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function viewPatient(id) {
+      if (!id) { showToast('Missing patient id', 'error'); return; }
+      window.open(`patient-dashboard.html?patientId=${id}`, '_blank');
+    }
+
+    async function deletePatient(id) {
+      if (!id) return;
+      if (!confirm('Delete this patient? This action cannot be undone.')) return;
+      try {
+        const res = await fetch(makeUrl(`/api/patients/${id}`), { method: 'DELETE', headers: { ...authHeaders() } });
+        if (res.ok) { showToast('Patient deleted'); reloadPatients(); }
+        else { const d = await res.json().catch(()=>({})); showToast(d.error?.message || 'Failed to delete', 'error'); }
+      } catch(e) { showToast('Error deleting patient', 'error'); }
+    }
+
+    function logout() {
+      localStorage.removeItem('admin');
+      // keep token if shared auth is used; remove if you want strict separation
+      // localStorage.removeItem('token');
+      window.location.href = 'admin-login.html';
+    }
+  </script>
+</body>
+</html>

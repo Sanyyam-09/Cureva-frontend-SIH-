@@ -62,8 +62,8 @@
     /* Floating SOS button (bottom-right) */
     #sosFloating {
       position: fixed;
-      right: 20px;    /* bottom-right corner */
-      bottom: 20px;
+      right: 28px;    /* move slightly more to the right */
+      bottom: 28px;   /* move slightly more above bottom */
       z-index: 100999; /* ensure it's above other elements */
       background: linear-gradient(135deg,#f093fb 0%,#f5576c 100%);
       color: #fff;
@@ -416,6 +416,10 @@
   </style>
   <!-- API config (single point to change to your ngrok URL) -->
   <script src="api-config.js"></script>
+  <link rel="stylesheet" href="enhanced-styles.css">
+  <script src="config.js"></script>
+  <script src="auth.js"></script>
+  <script src="dashboard.js"></script>
 </head>
 <body>
   <iframe src="cureva.html" class="bg-iframe"></iframe>
