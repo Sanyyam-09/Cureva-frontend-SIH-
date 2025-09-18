@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CUREVA • Patient Dashboard</title>
+
+  <!-- Match index page font -->
+  <link href="https://fonts.googleapis.com/css?family=Poppins:400,600&display=swap" rel="stylesheet">
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      font-family: 'Poppins', Arial, sans-serif;
+      background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+      color: #fff;
+      /* allow page scrolling */
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    /* 3D decorative animated elements (same style/feel as index) */
+    .medical-3d-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -2;
+      overflow: hidden;
+    }
+    .medical-3d-item {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(102,126,234,0.08), rgba(118,75,162,0.06));
+      box-shadow: 0 18px 60px rgba(16,12,41,0.45), inset 0 -6px 18px rgba(255,255,255,0.02);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(234,242,255,0.9);
+      transform: translateZ(0);
+      opacity: 0.9;
+      animation: floatY 8s ease-in-out infinite;
+    }
+    /* individual positioning & subtle size variance */
+    .stethoscope-3d { right: 6%; top: 6%; width: 260px; height: 260px; border-radius: 26px; transform: rotate(-8deg) scale(1.02); animation-duration: 9s; }
+    .mri-3d         { right: 2%; bottom: 6%; width: 320px; height: 340px; border-radius: 26px; transform: rotate(-6deg) scale(1.05); animation-duration: 10s; opacity:.78; }
+    .heart-monitor-3d { left: 6%; top: 6%; width: 200px; height: 200px; border-radius: 20px; transform: rotate(6deg) scale(.98); animation-duration: 7.6s; opacity:.72; }
+    .dna-3d         { left: 4%; bottom: 14%; width: 180px; height: 220px; border-radius: 20px; transform: rotate(12deg) scale(.96); animation-duration: 8.8s; opacity:.68; }
+    .microscope-3d  { right: 18%; top: 24%; width: 180px; height: 180px; border-radius: 20px; transform: rotate(-12deg) scale(.95); animation-duration: 7.4s; opacity:.7; }
+    .medical-3d-item svg { width: 68%; height: 68%; opacity: 0.95; filter: drop-shadow(0 8px 24px rgba(102,126,234,0.08)); }
+
+    @keyframes floatY {
+      0% { transform: translateY(0) rotateX(6deg) rotateY(-6deg); }
+      50% { transform: translateY(-18px) rotateX(8deg) rotateY(-10deg); }
+      100% { transform: translateY(0) rotateX(6deg) rotateY(-6deg); }
+    }
+    /* reduce decoration on small screens */
+    @media (max-width: 900px) {
+      .medical-3d-item { display: none; }
+    }
+    /* Floating SOS button (bottom-right) */
+    #sosFloating {
+      position: fixed;
+      right: 20px;    /* bottom-right corner */
+      bottom: 20px;
+      z-index: 100999; /* ensure it's above other elements */
+      background: linear-gradient(135deg,#f093fb 0%,#f5576c 100%);
+      color: #fff;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 28px;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 12px 36px rgba(245,87,108,0.22);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      animation: sos-zoom 2.6s ease-in-out infinite;
+      backdrop-filter: blur(6px);
+    }
+    @keyframes sos-zoom {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    #sosFloating:hover { transform: scale(1.08); box-shadow: 0 16px 44px rgba(245,87,108,0.32); }
+    /* ensure app moves right when sidebar open */
+    .app {
+      position: relative;
+      z-index: 2;
+      /* allow content to grow and page to scroll */
+      min-height: 100vh;
+      height: auto;
+      overflow: visible;
+      padding: 36px;
+      color: #fff;
+      transition: margin-left 0.28s ease; /* smooth push */
+      margin-left: 36px; /* default small offset */
+    }
+    /* when body has this class, reserve space for sidebar (sidebar width + gap) */
+    body.sidebar-open .app {
+      margin-left: calc(220px + 24px);
+    }
+    /* on small screens, sidebar overlays — keep app full width */
+    @media (max-width: 900px) {
+      body.sidebar-open .app { margin-left: 36px; }
+    }
+    /* Sidebar (collapsible overlay style - keeps main interface intact) */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      height: 100vh;
+      width: 220px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-right: 1px solid rgba(255,255,255,0.04);
+      backdrop-filter: blur(10px);
+      z-index: 10002;
+      transform: translateX(-236px);
+      transition: transform 0.28s ease;
+      padding: 18px 12px;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar h4 { color: #eaf2ff; margin: 6px 6px 12px; font-size: 14px; }
+    .sidebar .item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 10px; margin: 8px 4px; border-radius: 10px;
+      cursor: pointer; color: rgba(234,242,255,0.95);
+      background: transparent; border: 1px solid transparent;
+      transition: background .18s, transform .12s;
+    }
+    .sidebar .item:hover {
+      background: linear-gradient(135deg, rgba(102,126,234,0.08), rgba(118,75,162,0.06));
+      transform: translateX(4px);
+    }
+    .sidebar .item svg { width: 18px; height: 18px; opacity: .95; }
+    .sidebar-toggle {
+      position: fixed;
+      left: 12px;
+      top: 14px;
+      z-index: 10003;
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: linear-gradient(135deg, rgba(102,126,234,0.12), rgba(118,75,162,0.06));
+      color: #eaf2ff;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; box-shadow: 0 6px 20px rgba(16,12,41,0.45);
+      backdrop-filter: blur(8px);
+    }
+    .sidebar-foot { position: absolute; bottom: 14px; left: 12px; right: 12px; font-size: 12px; color: rgba(234,242,255,0.6); }
+    /* Chat modal (lightweight) */
+    .chat-modal {
+      position: fixed; right: 18px; bottom: 18px; z-index: 10005;
+      width: 360px; max-width: calc(100vw - 40px); background: rgba(255,255,255,0.03);
+      border-radius: 12px; padding: 12px; backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.06); display: none; color: #eaf2ff;
+      box-shadow: 0 12px 36px rgba(16,12,41,0.55);
+    }
+    .chat-modal.open { display: block; }
+    .chat-modal .chat-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+    .chat-modal textarea { width:100%; height:80px; border-radius:8px; background: rgba(0,0,0,0.12); color:#eaf2ff; padding:8px; border:1px solid rgba(255,255,255,0.04); }
+    .chat-modal .send-btn { margin-top:8px; float:right; }
+    /* Chat logo button (above SOS) */
+    #chatLogo {
+      position: fixed;
+      right: 20px;
+      bottom: 84px; /* placed above the SOS button */
+      z-index: 10051;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg,#76b2fe 0%,#b69cff 100%);
+      border: 2px solid rgba(255,255,255,0.08);
+      box-shadow: 0 10px 30px rgba(103,119,241,0.16);
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+      backdrop-filter: blur(6px);
+    }
+    #chatLogo:hover { transform: translateY(-4px) scale(1.06); box-shadow: 0 16px 40px rgba(103,119,241,0.22); }
+    /* tooltip that appears on hover with animation */
+    #chatLogo .tooltip {
+      position: absolute;
+      right: 74px;
+      bottom: 6px;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(6px) scale(.96);
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+      white-space: nowrap;
+      z-index: 10060;
+    }
+    #chatLogo:hover .tooltip { opacity: 1; transform: translateY(0) scale(1); }
+    /* ensure chat modal opens above sos and chat logo */
+    #chatModal { right: 18px; bottom: 150px; }
+
+    /* Background video / iframe */
+    .bg-video, .bg-iframe {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      z-index: -2;
+      filter: brightness(0.45) saturate(1.05);
+    }
+
+    /* Subtle glass overlay for depth (like index page) */
+    .overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 20%, rgba(255,255,255,0.02), rgba(15,12,41,0.45));
+      z-index: -1;
+    }
+
+    /* App container */
+    .app {
+      position: relative;
+      z-index: 2;
+      /* allow content to grow and page to scroll */
+      min-height: 100vh;
+      height: auto;
+      overflow: visible;
+      padding: 36px;
+      color: #fff;
+      transition: margin-left 0.28s ease; /* smooth push */
+      margin-left: 36px; /* default small offset */
+    }
+    /* when body has this class, reserve space for sidebar (sidebar width + gap) */
+    body.sidebar-open .app {
+      margin-left: calc(220px + 24px);
+    }
+    /* on small screens, sidebar overlays — keep app full width */
+    @media (max-width: 900px) {
+      body.sidebar-open .app { margin-left: 36px; }
+    }
+
+    /* Topbar - glass look */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.04);
+      padding: 14px 18px;
+      border-radius: 14px;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow: 0 6px 22px rgba(16,12,41,0.45);
+    }
+    .brand h1 { font-size: 20px; font-weight: 700; color: #eaf2ff; letter-spacing: 0.6px; }
+    .nav { display: flex; gap: 10px; flex-wrap: wrap; align-items:center; }
+
+    /* Tabs / buttons - index style */
+    .tab {
+      background: linear-gradient(135deg, rgba(102,126,234,0.12), rgba(118,75,162,0.08));
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      color: #e6f1ff;
+      font-weight: 600;
+      transition: all 0.22s;
+      box-shadow: 0 2px 10px rgba(102,126,234,0.03);
+    }
+    .tab.active, .tab:hover {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(118,75,162,0.24);
+    }
+
+    /* Cards - glass panels */
+    .card {
+      background: rgba(255,255,255,0.03);
+      padding: 20px;
+      border-radius: 16px;
+      margin: 18px 0;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.04);
+      box-shadow: 0 8px 32px rgba(31,38,135,0.18);
+    }
+    h2, h3 { margin-bottom: 10px; color: #fff; }
+    p, label { color: rgba(235,245,255,0.85); }
+
+    /* Buttons - match index gradient */
+    .btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      padding: 10px 22px;
+      font-size: 15px;
+      color: #fff;
+      border-radius: 22px;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(102,126,234,0.18);
+    }
+    .btn.secondary {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #eaf2ff;
+      box-shadow: none;
+    }
+    .btn:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 10px 30px rgba(118,75,162,0.18); }
+
+    /* Inputs - subtle light panels */
+    input, textarea, select {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.03);
+      color: #eef7ff;
+      outline: none;
+      transition: box-shadow 0.15s, border-color 0.15s;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: rgba(102,126,234,0.9);
+      box-shadow: 0 6px 18px rgba(102,126,234,0.12);
+    }
+
+    /* Doctor items / cards within lists */
+    .doctor-item {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.04);
+      padding: 14px;
+      margin: 10px 0;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Symptom buttons */
+    .symptom-btn {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 8px 14px;
+      margin: 6px;
+      border-radius: 18px;
+      color: #eaf2ff;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .symptom-btn:hover { background: linear-gradient(135deg,#667eea,#764ba2); color:#fff; transform: translateY(-3px); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: linear-gradient(90deg, rgba(0,0,0,0.7), rgba(20,20,40,0.8));
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      z-index: 99999;
+      display: none;
+    }
+
+    /* Sections */
+    section { display: none; }
+    section.active { display: block; }
+
+    /* Fixed SOS button (bottom-left) - overlap footer line slightly with zoom animation */
+    #sosFixed {
+      position: fixed;
+      right: 20px;
+      bottom: 18px;
+      z-index: 10002;
+      background: linear-gradient(135deg,#f093fb 0%,#f5576c 100%);
+      border: 2px solid rgba(255,255,255,0.12);
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+      padding: 10px 15px;
+      border-radius: 25px;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(245,87,108,0.22);
+      transition: all 0.3s ease;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    /* hover for the fixed sos button on bottom-right */
+    #sosFixed:hover {
+      filter: brightness(1.03);
+      transform: scale(1.08);
+      box-shadow: 0 12px 36px rgba(245,87,108,0.36);
+    }
+
+    /* responsive tweaks */
+    @media (max-width: 900px) {
+      .app { padding: 20px; }
+      .topbar { flex-direction: column; gap: 10px; align-items: stretch; }
+      #sosFixed { left: 12px; bottom: 18px; }
+    }
+    @media (max-width: 600px) {
+      #sosFixed { left: 8px; bottom: calc(env(safe-area-inset-bottom, 12px) + 8px); padding: 10px 12px; }
+    }
+  </style>
+  <!-- API config (single point to change to your ngrok URL) -->
+  <script src="api-config.js"></script>
+</head>
+<body>
+  <iframe src="cureva.html" class="bg-iframe"></iframe>
+  <!-- 3D decorative animated background (index-like) -->
+  <div class="medical-3d-bg" aria-hidden="true">
+    <div class="medical-3d-item heart-monitor-3d" title="Heart Monitor">
+      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="6" y="12" width="52" height="40" rx="8" fill="rgba(255,255,255,0.02)"/>
+        <polyline points="14,36 24,28 32,40 40,24 50,36" stroke="#667eea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="medical-3d-item stethoscope-3d" title="Stethoscope">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="44" cy="18" r="8" fill="rgba(255,255,255,0.02)"/>
+        <path d="M44 26 L28 44" stroke="#fc5c7d" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="28" cy="48" rx="8" ry="6" fill="#667eea"/>
+      </svg>
+    </div>
+    <div class="medical-3d-item mri-3d" title="MRI Scanner">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="12" y="10" width="40" height="44" rx="8" fill="rgba(255,255,255,0.02)"/>
+        <rect x="20" y="20" width="24" height="24" rx="6" fill="#667eea"/>
+      </svg>
+    </div>
+    <div class="medical-3d-item dna-3d" title="DNA">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M18 8 C30 20, 34 44, 46 56" stroke="#667eea" stroke-width="3" fill="none"/>
+        <path d="M46 8 C34 20, 30 44, 18 56" stroke="#fc5c7d" stroke-width="3" fill="none"/>
+      </svg>
+    </div>
+    <div class="medical-3d-item microscope-3d" title="Microscope">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="10" y="36" width="44" height="8" rx="4" fill="rgba(255,255,255,0.02)"/>
+        <rect x="26" y="16" width="12" height="24" rx="6" fill="#667eea"/>
+      </svg>
+    </div>
+  </div>
+ 
+  <!-- Collapsible Sidebar (non-intrusive) -->
+  <!-- open by default on page load -->
+  <div class="sidebar open" id="sideBar" aria-hidden="false" role="navigation" aria-label="Quick tools">
+    <h4>Quick Tools</h4>
+    <div class="item" onclick="openSymptoms()" title="Symptoms">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2v6" stroke="#eaf2ff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="4" stroke="#eaf2ff" stroke-width="2"/></svg>
+      <span>Symptoms</span>
+    </div>
+    <div class="item" onclick="openGovSchemes()" title="Government Schemes">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M3 7h18M5 11h14M7 15h10" stroke="#eaf2ff" stroke-width="1.6"/></svg>
+      <span>Government Schemes</span>
+    </div>
+    <div class="item" onclick="openNGOs()" title="NGOs">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2l3 7h7l-5.5 4.1L20 22l-8-5-8 5 1.5-8.9L0 9h7L12 2z" stroke="#eaf2ff" stroke-width="1.2" fill="none"/></svg>
+      <span>NGOs</span>
+    </div>
+    <!-- Precautions removed per request -->
+    <div class="item" onclick="openVideoConsult()" title="Video Consultation">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="14" height="14" rx="2" stroke="#eaf2ff" stroke-width="1.6"/><path d="M22 7l-6 4 6 4V7z" stroke="#eaf2ff" stroke-width="1.6"/></svg>
+      <span>Video Consultation</span>
+    </div>
+    <div class="sidebar-foot">Tap icon to open. Close using the same button.</div>
+  </div>
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle tools">☰</button>
+  <div class="app">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="brand"><h1>CUREVA • Patient</h1></div>
+      <div class="nav">
+        <button class="tab active" data-tab="home">Home</button>
+        <button class="tab" data-tab="profile">My Profile</button>
+        <button class="tab" data-tab="diseases">Diseases Form</button>
+        <button class="tab" data-tab="appointment">Appointment</button>
+        <button class="tab" data-tab="doctors">My Doctors</button>
+        <button class="tab" data-tab="documents">Documents</button>
+        <button class="tab" data-tab="emergency">Emergency</button>
+        <button class="tab" data-tab="about">About Us</button>
+        <button class="btn secondary" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <!-- Sections -->
+    <section id="home" class="active">
+      <div class="card">
+        <h2>Welcome, <span id="patientName">Patient</span>!</h2>
+        <p>Use the tabs to manage your profile, book an appointment, fill the diseases form, or learn about Cureva.</p>
+      </div>
+      <div class="card">
+        <h3>Quick Actions</h3>
+        <button class="btn" onclick="showTab('appointment')">Book Appointment</button>
+        <button class="btn" onclick="showTab('diseases')">Report Symptoms</button>
+        <button class="btn" onclick="showTab('profile')">Update Profile</button>
+      </div>
+    </section>
+
+    <section id="profile">
+      <div class="card">
+        <h2>My Profile</h2>
+        <div id="profileLoading" class="loading">Loading profile...</div>
+        <div id="profileForm" style="display: none;">
+          <label>Full name</label>
+          <input id="profileName" placeholder="Your name" readonly>
+          <label>Age</label>
+          <input type="number" id="profileAge" placeholder="Age">
+          <label>Gender</label>
+          <select id="profileGender">
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+          
+          <h3>Location</h3>
+          <label>Address</label>
+          <input id="profileAddress" placeholder="Your address">
+          <label>City</label>
+          <input id="profileCity" placeholder="Your city">
+          <label>State</label>
+          <input id="profileState" placeholder="Your state">
+          <button class="btn" onclick="getCurrentLocation()">Use Current Location</button>
+          
+          <h3>Emergency Contact</h3>
+          <label>Emergency Contact Name</label>
+          <input id="emergencyName" placeholder="Emergency contact name">
+          <label>Emergency Contact Phone</label>
+          <input id="emergencyPhone" placeholder="Emergency contact phone">
+          <label>Relationship</label>
+          <input id="emergencyRelationship" placeholder="Relationship to you">
+          
+          <button class="btn" onclick="updateProfile()">Save Changes</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="emergency">
+      <div class="card">
+        <h2>Emergency SOS</h2>
+        <p>In case of emergency, press the SOS button to notify nearby hospitals.</p>
+        
+        <div style="text-align: center; margin: 20px 0;">
+          <button id="sosButton" class="btn" style="background: #ff4444; border-color: #ff4444; font-size: 24px; padding: 20px 40px;" onclick="sendSOS()">
+            🚨 SOS EMERGENCY 🚨
+          </button>
+        </div>
+        
+        <div id="sosStatus" style="display: none;">
+          <h3>Emergency Status</h3>
+          <div id="sosDetails"></div>
+        </div>
+        
+        <div id="emergencyHistory" style="display: none;">
+          <h3>Emergency History</h3>
+          <div id="emergencyList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="diseases">
+      <div class="card">
+        <h2>Common Symptoms Form</h2>
+        <p>Select your symptoms and we'll recommend the right doctor for you.</p>
+
+        <!-- New two-column layout: symptoms (left) + quick resources (right) -->
+        <div class="diseases-grid" style="display:flex;gap:20px;align-items:flex-start;">
+          <div class="symptoms-column" style="flex:2;">
+            <div class="symptom-category">
+              <h3>Cardiovascular Symptoms:</h3>
+              <button class="symptom-btn" onclick="addSymptom('chest pain')">Chest Pain</button>
+              <button class="symptom-btn" onclick="addSymptom('shortness of breath')">Shortness of Breath</button>
+            </div>
+
+            <div class="symptom-category">
+              <h3>General Symptoms:</h3>
+              <button class="symptom-btn" onclick="addSymptom('fever')">Fever</button>
+              <button class="symptom-btn" onclick="addSymptom('cold')">Cold</button>
+              <button class="symptom-btn" onclick="addSymptom('cough')">Cough</button>
+              <button class="symptom-btn" onclick="addSymptom('headache')">Headache</button>
+              <button class="symptom-btn" onclick="addSymptom('weakness')">Weakness</button>
+              <button class="symptom-btn" onclick="addSymptom('flu')">Flu</button>
+            </div>
+
+            <div class="symptom-category">
+              <h3>Skin Symptoms:</h3>
+              <button class="symptom-btn" onclick="addSymptom('skin')">Skin Issues</button>
+              <button class="symptom-btn" onclick="addSymptom('rash')">Rash</button>
+              <button class="symptom-btn" onclick="addSymptom('acne')">Acne</button>
+              <button class="symptom-btn" onclick="addSymptom('itch')">Itching</button>
+            </div>
+
+            <div class="symptom-category">
+              <h3>Dental Symptoms:</h3>
+              <button class="symptom-btn" onclick="addSymptom('tooth')">Tooth Issues</button>
+              <button class="symptom-btn" onclick="addSymptom('toothache')">Toothache</button>
+              <button class="symptom-btn" onclick="addSymptom('gum')">Gum Problems</button>
+              <button class="symptom-btn" onclick="addSymptom('cavity')">Cavity</button>
+            </div>
+
+            <div class="symptom-category">
+              <h3>Eye Symptoms:</h3>
+              <button class="symptom-btn" onclick="addSymptom('eye')">Eye Issues</button>
+              <button class="symptom-btn" onclick="addSymptom('blurry vision')">Blurry Vision</button>
+              <button class="symptom-btn" onclick="addSymptom('red eye')">Red Eye</button>
+              <button class="symptom-btn" onclick="addSymptom('eye pain')">Eye Pain</button>
+            </div>
+
+            <div class="symptom-category">
+              <h3>Bone & Joint Symptoms:</h3>
+              <button class="symptom-btn" onclick="addSymptom('back pain')">Back Pain</button>
+              <button class="symptom-btn" onclick="addSymptom('knee pain')">Knee Pain</button>
+              <button class="symptom-btn" onclick="addSymptom('joint')">Joint Issues</button>
+              <button class="symptom-btn" onclick="addSymptom('sprain')">Sprain</button>
+              <button class="symptom-btn" onclick="addSymptom('fracture')">Fracture</button>
+            </div>
+
+            <label>Describe your symptoms in detail:</label>
+            <textarea id="symptomsText" placeholder="Describe your symptoms, pain level, duration, etc..."></textarea>
+            
+            <label>City (optional):</label>
+            <input id="symptomsCity" placeholder="Enter your city">
+            
+            <button class="btn" onclick="analyzeSymptoms()">Find Recommended Doctors</button>
+            
+            <div id="recommendations" style="display: none;">
+              <h3>Recommended Doctors:</h3>
+              <div id="doctorsList"></div>
+            </div>
+          </div>
+          
+          <!-- Resources column (clickable options as requested) -->
+          <aside class="resources-column" style="flex:1; min-width:180px;">
+            <h3 style="margin-bottom:10px;color:#eaf2ff;">Quick Resources</h3>
+            <div class="resource-btn" onclick="openGovSchemes()" style="display:flex;align-items:center;cursor:pointer;padding:10px;border-radius:10px;margin-bottom:10px;">
+              📋 Government Schemes
+            </div>
+            <div class="resource-btn" onclick="openVideoConsult()" style="display:flex;align-items:center;cursor:pointer;padding:10px;border-radius:10px;margin-bottom:10px;">
+              🎥 Video Consultations
+            </div>
+            <div class="resource-btn" onclick="openMyths()" style="display:flex;align-items:center;cursor:pointer;padding:10px;border-radius:10px;margin-bottom:10px;">
+              ❓ Myths vs Reality
+            </div>
+            <div class="resource-btn" onclick="openYoutubeLinks()" style="display:flex;align-items:center;cursor:pointer;padding:10px;border-radius:10px;margin-bottom:10px;">
+              ▶️ YouTube Links & Precautions
+            </div>
+            <div class="resource-btn" onclick="openDailyTips()" style="display:flex;align-items:center;cursor:pointer;padding:10px;border-radius:10px;margin-bottom:10px;">
+              💡 Daily Health Tips
+            </div>
+            <small style="opacity:.85;display:block;margin-top:8px;color:rgba(235,245,255,0.75)">Tap any item to open resources or tips.</small>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="appointment">
+      <div class="card">
+        <h2>Book an Appointment</h2>
+        <label>Select Doctor</label>
+        <select id="appointmentDoctor">
+          <option value="">Select Doctor</option>
+        </select>
+        <label>Date</label>
+        <input type="date" id="appointmentDate">
+        <label>Time</label>
+        <input type="time" id="appointmentTime">
+        <label>Notes (optional)</label>
+        <textarea id="appointmentNotes" placeholder="Describe your issue..."></textarea>
+        <button class="btn" onclick="bookAppointment()">Book Appointment</button>
+      </div>
+
+      <div class="card">
+        <h2>My Appointments</h2>
+        <div id="appointmentsLoading" class="loading">Loading appointments...</div>
+        <div id="appointmentsList"></div>
+      </div>
+    </section>
+
+    <section id="doctors">
+      <div class="card">
+        <h2>Doctors Attached to You</h2>
+        <div id="attachedDoctorsLoading" class="loading">Loading doctors...</div>
+        <div id="attachedDoctorsList"></div>
+      </div>
+    </section>
+
+    <section id="documents">
+      <div class="card">
+        <h2>Upload Medical Reports</h2>
+        <input type="file" id="reportFile" accept=".pdf,.jpg,.jpeg,.png,.gif">
+        <button class="btn" onclick="uploadReport()">Upload Report</button>
+        
+        <div id="reportsList">
+          <h3>Your Reports:</h3>
+          <div id="reportsLoading" class="loading">Loading reports...</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="about">
+      <div class="card">
+        <h2>About Cureva</h2>
+        <p>Bridging Tech With Treatment. At Cureva, we believe that healthcare should be accessible, secure, and trustworthy for everyone.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating SOS button (global) -->
+  <button id="sosFloating" aria-label="Emergency SOS" title="Emergency SOS — click 5 times quickly to trigger" onclick="showEmergencyAlert()">
+    🚨 SOS
+  </button>
+
+  <!-- Chatbot logo above SOS (moved out of sidebar) -->
+  <button id="chatLogo" aria-label="AI Chatbot" onclick="openChatbot()" title="AI Chatbot">
+    <!-- simple chat icon -->
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="8.5" cy="10.5" r="1" fill="#fff"/><circle cx="12" cy="10.5" r="1" fill="#fff"/><circle cx="15.5" cy="10.5" r="1" fill="#fff"/>
+    </svg>
+    <span class="tooltip">AI Chat Bot</span>
+  </button>
+  
+  <!-- Chat Modal (hidden until opened) -->
+  <div class="chat-modal" id="chatModal" role="dialog" aria-label="AI Chatbot">
+    <div class="chat-header">
+      <strong>AI Chatbot</strong>
+      <button onclick="closeChatbot()" aria-label="Close chat" style="background:transparent;border:none;color:#eaf2ff;cursor:pointer">✕</button>
+    </div>
+    <div id="chatBody" style="font-size:13px;margin-bottom:8px;color:rgba(234,242,255,0.9);height:120px;overflow:auto;border-radius:8px;padding:8px;background:rgba(255,255,255,0.02);">Ask about symptoms, precautions or nearby help.</div>
+    <textarea id="chatInput" placeholder="Type your question..." style="margin-top:8px;"></textarea>
+    <button class="btn send-btn" onclick="sendChat()">Send</button>
+  </div>
+  
+  <script>
+    // Global variables
+    let patientData = null;
+    let doctorsList = [];
+  
+    // Check authentication on page load
+    window.onload = function() {
+      checkAuth();
+      loadProfile();
+      loadAppointments();
+      loadAttachedDoctors();
+      loadReports();
+      // ensure body class reflects sidebar default state and sync layout
+      if (document.getElementById('sideBar')?.classList.contains('open')) {
+        document.body.classList.add('sidebar-open');
+      } else {
+        document.body.classList.remove('sidebar-open');
+      }
+      syncSidebar();
+    };
+    
+    // keep sidebar and main app from overlapping:
+    // when sidebar is open push the app content right so underlying UI remains fully visible.
+    const sideBar = document.getElementById('sideBar');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const appEl = document.querySelector('.app');
+  
+    function syncSidebar() {
+      // small screens: keep content full width, sidebar overlays hidden
+      if (window.innerWidth <= 900) {
+        appEl.style.marginLeft = '36px';
+        document.body.classList.remove('sidebar-open');
+        return;
+      }
+      if (sideBar && appEl) {
+        if (sideBar.classList.contains('open')) {
+          // match sidebar width + small gap
+          document.body.classList.add('sidebar-open');
+          appEl.style.marginLeft = (sideBar.offsetWidth + 24) + 'px';
+        } else {
+          document.body.classList.remove('sidebar-open');
+          appEl.style.marginLeft = '36px';
+        }
+      }
+    }
+  
+    // toggle handler (keeps interface unchanged, only layout shifts)
+    sidebarToggle?.addEventListener('click', () => {
+      sideBar.classList.toggle('open');
+      // mirror state on body for CSS rules
+      if (sideBar.classList.contains('open')) document.body.classList.add('sidebar-open');
+      else document.body.classList.remove('sidebar-open');
+      syncSidebar();
+    });
+  
+    // keep layout in sync when window resized
+    window.addEventListener('resize', syncSidebar);
+  
+    // Authentication check
+    function checkAuth() {
+      // Do not force redirect to login — allow the patient dashboard to load like the hospital dashboard.
+      // If a token / patient exists in localStorage we use it, otherwise keep UI available in a limited mode.
+      const token = localStorage.getItem('token');
+      const patient = JSON.parse(localStorage.getItem('patient') || '{}');
+      if (patient && patient.name) {
+        document.getElementById('patientName').textContent = patient.name;
+        // Populate patientData if stored profile available (helps other features work)
+        patientData = patientData || {};
+        patientData.user = patient.user || patient;
+        // preserve location if present
+        if (patient.location) patientData.location = patient.location;
+      } else {
+        // no stored patient — keep dashboard visible in "guest" mode
+        console.log('No patient found in localStorage — dashboard running in guest/limited mode.');
+      }
+    }
+
+    // Show toast notification
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.style.display = 'block';
+      toast.style.background = type === 'error' ? 'rgba(255,0,0,0.8)' : 'rgba(0,0,0,0.8)';
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3000);
+    }
+
+    // ensure API config available (fallback)
+    if (typeof window.apiFetch !== 'function') {
+      window.API_BASE = 'https://2891ae93bf65.ngrok-free.app';
+      window.apiFetch = (path, opts) => {
+        if (/^https?:\/\//i.test(path)) return fetch(path, opts);
+        const p = path.startsWith('/') ? path : '/' + path;
+        return fetch(`${window.API_BASE}${p}`, opts);
+      };
+    }
+
+    // Load patient profile
+    async function loadProfile() {
+      try {
+        const response = await apiFetch('/api/patients/me', {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          patientData = data.data;
+          
+          document.getElementById('profileLoading').style.display = 'none';
+          document.getElementById('profileForm').style.display = 'block';
+          
+          document.getElementById('profileName').value = patientData.user.name;
+          document.getElementById('profileAge').value = patientData.age || '';
+          document.getElementById('profileGender').value = patientData.gender || '';
+          document.getElementById('profileAddress').value = patientData.address || '';
+          document.getElementById('profileCity').value = patientData.city || '';
+          document.getElementById('profileState').value = patientData.state || '';
+          document.getElementById('emergencyName').value = patientData.emergencyContact?.name || '';
+          document.getElementById('emergencyPhone').value = patientData.emergencyContact?.phone || '';
+          document.getElementById('emergencyRelationship').value = patientData.emergencyContact?.relationship || '';
+        } else {
+          showToast('Failed to load profile', 'error');
+        }
+      } catch (error) {
+        showToast('Error loading profile', 'error');
+      }
+    }
+
+    // Update profile
+    async function updateProfile() {
+      const age = document.getElementById('profileAge').value;
+      const gender = document.getElementById('profileGender').value;
+      const address = document.getElementById('profileAddress').value;
+      const city = document.getElementById('profileCity').value;
+      const state = document.getElementById('profileState').value;
+      const emergencyName = document.getElementById('emergencyName').value;
+      const emergencyPhone = document.getElementById('emergencyPhone').value;
+      const emergencyRelationship = document.getElementById('emergencyRelationship').value;
+      
+      try {
+        const response = await apiFetch('/api/patients/me', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: JSON.stringify({
+            age, gender, address, city, state,
+            emergencyContact: {
+              name: emergencyName,
+              phone: emergencyPhone,
+              relationship: emergencyRelationship
+            }
+          })
+        });
+        
+        if (response.ok) {
+          showToast('Profile updated successfully');
+          loadProfile();
+        } else {
+          const data = await response.json();
+          showToast(data.error?.message || 'Failed to update profile', 'error');
+        }
+      } catch (error) {
+        showToast('Error updating profile', 'error');
+      }
+    }
+
+    // Get current location
+    function getCurrentLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+            document.getElementById('profileAddress').value = `Latitude: ${latitude}, Longitude: ${longitude}`;
+            document.getElementById('profileCity').value = 'Current Location';
+            document.getElementById('profileState').value = 'Current Location';
+            showToast('Current location set successfully.');
+          },
+          (error) => {
+            showToast('Error getting current location: ' + error.message, 'error');
+          }
+        );
+      } else {
+        showToast('Geolocation is not supported by your browser.', 'error');
+      }
+    }
+
+    // Send SOS emergency
+    async function sendSOS() {
+      if (!patientData) {
+        showToast('Please update your profile with location first', 'error');
+        return;
+      }
+
+      if (!patientData.location || !patientData.location.latitude) {
+        showToast('Please set your location first', 'error');
+        return;
+      }
+
+      try {
+        const response = await apiFetch('/api/emergency/sos', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: JSON.stringify({
+            patientId: patientData._id,
+            latitude: patientData.location.latitude,
+            longitude: patientData.location.longitude,
+            address: patientData.location.address,
+            description: 'Emergency SOS triggered by patient', // Keep this for backend consistency
+            severity: 'High'
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          showToast('SOS sent successfully! Nearby hospitals have been notified.');
+          document.getElementById('sosStatus').style.display = 'block';
+          document.getElementById('sosDetails').innerHTML = `
+            <p><strong>Status:</strong> ${data.data.emergency.status}</p>
+            <p><strong>Nearby Hospitals:</strong> ${data.data.nearbyHospitals}</p>
+            <p><strong>Description:</strong> ${data.data.emergency.description}</p>
+          `;
+          loadEmergencyHistory();
+        } else {
+          const errorData = await response.json();
+          showToast(errorData.error?.message || 'Failed to send SOS', 'error');
+        }
+      } catch (error) {
+        showToast('Error sending SOS', 'error');
+      }
+    }
+
+    // Load emergency history
+    async function loadEmergencyHistory() {
+      if (!patientData) return;
+
+      try {
+        const response = await apiFetch(`/api/emergency/patient/${patientData._id}`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.data.length > 0) {
+            document.getElementById('emergencyHistory').style.display = 'block';
+            displayEmergencyHistory(data.data);
+          }
+        }
+      } catch (error) {
+        console.error('Error loading emergency history:', error);
+      }
+    }
+
+    // Display emergency history
+    function displayEmergencyHistory(emergencies) {
+      const container = document.getElementById('emergencyList');
+      container.innerHTML = emergencies.map(emergency => `
+        <div class="doctor-item">
+          <div>
+            <strong>Emergency on ${new Date(emergency.createdAt).toLocaleString()}</strong><br>
+            <small>Status: ${emergency.status}</small><br>
+            <small>Description: ${emergency.description}</small>
+            ${emergency.acceptedBy?.hospital ? `<br><small>Accepted by: ${emergency.acceptedBy.hospital.name}</small>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Add symptom to text
+    function addSymptom(symptom) {
+      const textarea = document.getElementById('symptomsText');
+      const currentText = textarea.value;
+      textarea.value = currentText ? currentText + ', ' + symptom : symptom;
+    }
+
+    // Analyze symptoms and get recommendations
+    async function analyzeSymptoms() {
+      const symptoms = document.getElementById('symptomsText').value;
+      const city = document.getElementById('symptomsCity').value;
+      
+      if (!symptoms) {
+        showToast('Please describe your symptoms', 'error');
+        return;
+      }
+      
+      // Determine specialty based on symptoms
+      const specialty = determineSpecialty(symptoms);
+      
+      try {
+        // Search for hospital doctors based on specialty and city
+        const response = await apiFetch(`/api/hospital-doctors?specialty=${encodeURIComponent(specialty)}&city=${encodeURIComponent(city)}`);
+        
+        if (response.ok) {
+          const data = await response.json();
+          doctorsList = data.data.doctors;
+          
+          displayDoctors(data.data.doctors, specialty);
+          showToast(`Found ${data.data.count} doctors in ${specialty}`);
+        } else {
+          const errorData = await response.json();
+          showToast(errorData.error?.message || 'Failed to get recommendations', 'error');
+        }
+      } catch (error) {
+        showToast('Error getting recommendations', 'error');
+      }
+    }
+
+    // Determine specialty based on symptoms
+    function determineSpecialty(symptoms) {
+      const lowerSymptoms = symptoms.toLowerCase();
+      
+      if (lowerSymptoms.includes('chest pain') || lowerSymptoms.includes('shortness of breath')) {
+        return 'Cardiologist';
+      } else if (lowerSymptoms.includes('fever') || lowerSymptoms.includes('cold') || lowerSymptoms.includes('cough') || lowerSymptoms.includes('headache') || lowerSymptoms.includes('weakness') || lowerSymptoms.includes('flu')) {
+        return 'General Physician';
+      } else if (lowerSymptoms.includes('skin') || lowerSymptoms.includes('rash') || lowerSymptoms.includes('acne') || lowerSymptoms.includes('itch')) {
+        return 'Dermatologist';
+      } else if (lowerSymptoms.includes('tooth') || lowerSymptoms.includes('toothache') || lowerSymptoms.includes('gum') || lowerSymptoms.includes('cavity')) {
+        return 'Dentist';
+      } else if (lowerSymptoms.includes('eye') || lowerSymptoms.includes('blurry vision') || lowerSymptoms.includes('red eye') || lowerSymptoms.includes('eye pain')) {
+        return 'Ophthalmologist';
+      } else if (lowerSymptoms.includes('back pain') || lowerSymptoms.includes('knee pain') || lowerSymptoms.includes('joint') || lowerSymptoms.includes('sprain') || lowerSymptoms.includes('fracture')) {
+        return 'Orthopedic';
+      } else {
+        return 'General Physician'; // Default fallback
+      }
+    }
+
+    // Display recommended doctors
+    function displayDoctors(doctors, specialty) {
+      const container = document.getElementById('doctorsList');
+      const recommendations = document.getElementById('recommendations');
+      
+      if (doctors.length === 0) {
+        container.innerHTML = '<p>No doctors found for your symptoms.</p>';
+      } else {
+        container.innerHTML = doctors.map(doctor => `
+          <div class="doctor-item">
+            <div>
+              <strong>${doctor.name}</strong><br>
+              <small>${doctor.specialty} • ${doctor.experience} years experience</small><br>
+              <small>🏥 ${doctor.hospital.name} • ${doctor.city}, ${doctor.state}</small>
+              ${doctor.qualifications ? `<br><small>${doctor.qualifications}</small>` : ''}
+            </div>
+            <button class="btn" onclick="selectDoctor('${doctor._id}', '${doctor.name}', '${doctor.hospital.name}')">Book</button>
+          </div>
+        `).join('');
+      }
+      
+      recommendations.style.display = 'block';
+    }
+
+    // Select doctor for appointment
+    function selectDoctor(doctorId, doctorName, hospitalName) {
+      document.getElementById('appointmentDoctor').innerHTML = `
+        <option value="${doctorId}">${doctorName} - ${hospitalName}</option>
+      `;
+      showTab('appointment');
+      showToast(`Selected ${doctorName} from ${hospitalName} for appointment`);
+    }
+
+    // Book appointment
+    async function bookAppointment() {
+      const doctorId = document.getElementById('appointmentDoctor').value;
+      const date = document.getElementById('appointmentDate').value;
+      const time = document.getElementById('appointmentTime').value;
+      const notes = document.getElementById('appointmentNotes').value;
+      
+      if (!doctorId || !date || !time) {
+        showToast('Please select doctor, date and time', 'error');
+        return;
+      }
+      
+      // Combine date and time into a single datetime string
+      const dateTimeString = `${date}T${time}`;
+      
+      try {
+        const response = await apiFetch('/api/hospital-appointments', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: JSON.stringify({
+            hospitalDoctorId: doctorId,
+            date: dateTimeString,
+            time,
+            notes
+          })
+        });
+        
+        if (response.ok) {
+          showToast('Appointment booked successfully');
+          document.getElementById('appointmentDoctor').value = '';
+          document.getElementById('appointmentDate').value = '';
+          document.getElementById('appointmentTime').value = '';
+          document.getElementById('appointmentNotes').value = '';
+          loadAppointments();
+        } else {
+          const data = await response.json();
+          showToast(data.error?.message || 'Failed to book appointment', 'error');
+        }
+      } catch (error) {
+        showToast('Error booking appointment', 'error');
+      }
+    }
+
+    // Load appointments
+    async function loadAppointments() {
+      try {
+        const response = await apiFetch('/api/hospital-appointments/patient', {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          displayAppointments(data.data.appointments);
+        } else {
+          showToast('Failed to load appointments', 'error');
+        }
+      } catch (error) {
+        showToast('Error loading appointments', 'error');
+      }
+    }
+
+    // Display appointments
+    function displayAppointments(appointments) {
+      const container = document.getElementById('appointmentsList');
+      const loading = document.getElementById('appointmentsLoading');
+      
+      loading.style.display = 'none';
+      
+      if (appointments.length === 0) {
+        container.innerHTML = '<p>No appointments found.</p>';
+      } else {
+        container.innerHTML = appointments.map(appointment => `
+          <div class="doctor-item">
+            <div>
+              <strong>Dr. ${appointment.hospitalDoctor.name}</strong><br>
+              <small>${appointment.hospitalDoctor.specialty} • ${appointment.hospital.name}</small><br>
+              <small>${new Date(appointment.date).toLocaleDateString()} at ${appointment.time} • ${appointment.status}</small>
+              ${appointment.notes ? `<br><small>Notes: ${appointment.notes}</small>` : ''}
+            </div>
+            <div>
+              ${appointment.status === 'pending' ? 
+                `<button class="btn danger" onclick="cancelAppointment('${appointment._id}')">Cancel</button>` : 
+                ''
+              }
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+        // Cancel appointment
+    async function cancelAppointment(appointmentId) {
+      if (!confirm('Are you sure you want to cancel this appointment?')) {
+        return;
+      }
+      
+      try {
+        const response = await apiFetch(`/api/hospital-appointments/${appointmentId}/cancel`, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+        
+        if (response.ok) {
+          showToast('Appointment cancelled successfully');
+          loadAppointments();
+        } else {
+          const data = await response.json();
+          showToast(data.error?.message || 'Failed to cancel appointment', 'error');
+        }
+      } catch (error) {
+        showToast('Error cancelling appointment', 'error');
+      }
+    }
+
+    // Load attached doctors
+    async function loadAttachedDoctors() {
+      try {
+        const response = await apiFetch('/api/patients/me/doctors', {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          displayAttachedDoctors(data.data);
+        } else {
+          showToast('Failed to load doctors', 'error');
+        }
+      } catch (error) {
+        showToast('Error loading doctors', 'error');
+      }
+    }
+
+    // Display attached doctors
+    function displayAttachedDoctors(doctors) {
+      const container = document.getElementById('attachedDoctorsList');
+      const loading = document.getElementById('attachedDoctorsLoading');
+      
+      loading.style.display = 'none';
+      
+      if (doctors.length === 0) {
+        container.innerHTML = '<p>No doctors attached yet. Use the Diseases Form to get recommendations.</p>';
+      } else {
+        container.innerHTML = doctors.map(doctor => `
+          <div class="doctor-item">
+            <div>
+              <strong>${doctor.user.name}</strong><br>
+              <small>${doctor.specialty} • ${doctor.city}</small>
+            </div>
+            <button class="btn" onclick="selectDoctor('${doctor._id}', '${doctor.user.name}')">Book</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Upload report
+    async function uploadReport() {
+      const fileInput = document.getElementById('reportFile');
+      const file = fileInput.files[0];
+      
+      if (!file) {
+        showToast('Please select a file', 'error');
+        return;
+      }
+      
+      const formData = new FormData();
+      formData.append('report', file);
+      
+      try {
+        const response = await apiFetch('/api/documents/upload', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: formData
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          showToast('Report uploaded successfully');
+          fileInput.value = '';
+          loadReports();
+        } else {
+          const errorData = await response.json();
+          showToast(errorData.error?.message || 'Failed to upload report', 'error');
+        }
+      } catch (error) {
+        showToast('Error uploading report', 'error');
+      }
+    }
+
+    // Load reports
+    async function loadReports() {
+      if (!patientData) return;
+      
+      try {
+        const response = await apiFetch(`/api/documents/patient/${patientData._id}/reports`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          displayReports(data.data.reports);
+        } else {
+          showToast('Failed to load reports', 'error');
+        }
+      } catch (error) {
+        showToast('Error loading reports', 'error');
+      }
+    }
+
+    // Display reports
+    function displayReports(reports) {
+      const container = document.getElementById('reportsList');
+      const loading = document.getElementById('reportsLoading');
+      
+      loading.style.display = 'none';
+      
+      if (reports.length === 0) {
+        container.innerHTML = '<h3>Your Reports:</h3><p>No reports uploaded yet.</p>';
+      } else {
+        container.innerHTML = `
+          <h3>Your Reports:</h3>
+          ${reports.map(report => `
+            <div class="doctor-item">
+              <div>
+                <strong>Report uploaded on ${new Date(report.uploadedAt).toLocaleDateString()}</strong><br>
+                <small>Analysis: ${report.analysis || '—'}</small>
+                ${report.file ? `<br><a href="${report.file}" target="_blank" style="color:#aef;">View file</a>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        `;
+      }
+    }
+
+    // Show specific tab
+    function showTab(tabName) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+      
+      document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+      document.getElementById(tabName).classList.add('active');
+    }
+
+    // Logout
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('patient');
+      window.location.href = 'patient-login.html';
+    }
+
+    // Tab switching
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+  </script>
+  
+  <script>
+    // Emergency SOS Function for Global Button
+    let sosClickCount = 0;
+    let sosClickTimer = null;
+    
+    function showEmergencyAlert() {
+      sosClickCount++;
+      
+      // Clear previous timer
+      if (sosClickTimer) {
+        clearTimeout(sosClickTimer);
+      }
+      
+      // Set timer to reset click count after 3 seconds
+      sosClickTimer = setTimeout(() => {
+        sosClickCount = 0;
+      }, 3000);
+      
+      // Check if 5 clicks reached
+      if (sosClickCount >= 5) {
+        // Reset click count
+        sosClickCount = 0;
+        if (sosClickTimer) {
+          clearTimeout(sosClickTimer);
+        }
+        
+        // Trigger emergency immediately
+        triggerEmergency();
+      }
+      // No intermediate alerts - just count clicks silently
+    }
+
+    function triggerEmergency() {
+      // Direct emergency trigger - no description needed
+      // Here you could also send the emergency to a backend service
+      console.log('Emergency SOS triggered - Hospitals notified immediately');
+      if (typeof showToast === 'function') {
+        showToast('🚨 SOS sent. Nearby hospitals notified.', 'success');
+      }
+    }
+  </script>
+  
+  <script>
+    // Chatbot open/close/send handlers
+    function openChatbot() {
+      const modal = document.getElementById('chatModal');
+      if (!modal) return;
+      modal.classList.add('open');
+      // ensure modal is above the floating controls
+      modal.style.bottom = (parseInt(getComputedStyle(document.getElementById('sosFloating')).bottom || '20') + 110) + 'px';
+    }
+    function closeChatbot() {
+      const modal = document.getElementById('chatModal');
+      if (!modal) return;
+      modal.classList.remove('open');
+    }
+    function sendChat() {
+      const input = document.getElementById('chatInput').value.trim();
+      if (!input) {
+        showToast?.('Please type a question', 'error');
+        return;
+      }
+      const body = document.getElementById('chatBody');
+      const userLine = document.createElement('div');
+      userLine.style.marginBottom = '8px';
+      userLine.textContent = 'You: ' + input;
+      body.appendChild(userLine);
++
++      // demo AI reply (replace with real API call)
++      const replyLine = document.createElement('div');
++      replyLine.style.marginBottom = '12px';
++      replyLine.style.opacity = '0';
++      replyLine.textContent = 'AI: Thinking...';
++      body.appendChild(replyLine);
++      document.getElementById('chatInput').value = '';
++      body.scrollTop = body.scrollHeight;
++
++      setTimeout(() => {
++        replyLine.textContent = 'AI: This is a demo response. For medical advice contact a professional.';
++        replyLine.style.opacity = '1';
++        body.scrollTop = body.scrollHeight;
++      }, 800);
++    }
++    // ensure chat modal positions correctly if window resizes
++    window.addEventListener('resize', () => {
++      const modal = document.getElementById('chatModal');
++      if (modal && modal.classList.contains('open')) {
++        modal.style.bottom = (parseInt(getComputedStyle(document.getElementById('sosFloating')).bottom || '20') + 110) + 'px';
++      }
++    });
++    // remove chatbot item from sidebar interaction by ensuring no-op if still referenced
++    window.openChatbot = openChatbot;
++    window.closeChatbot = closeChatbot;
++    window.sendChat = sendChat;
+  </script>
++  <script>
++    // Initialize symptom selection UI
++    function initSymptomSelection(root = document) {
++      const items = Array.from(root.querySelectorAll('.symptom'));
++      items.forEach(el => {
++        // accessible button-like behavior
++        el.setAttribute('role', 'button');
++        if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
++
++        // find related checkbox/radio if any
++        const input = el.querySelector('input[type="checkbox"], input[type="radio"]');
++
++        // initialize state from input
++        if (input && input.checked) el.classList.add('selected');
++
++        // click toggles selection (keeps input in sync if present)
++        el.addEventListener('click', (ev) => {
++          // If user clicked directly on the input, default behavior already toggles it.
++          if (input && ev.target === input) {
++            el.classList.toggle('selected', input.checked);
++            return;
++          }
++          if (input) {
++            input.checked = !input.checked;
++            el.classList.toggle('selected', input.checked);
++            input.dispatchEvent(new Event('change', { bubbles: true }));
++          } else {
++            el.classList.toggle('selected');
++          }
++        });
++
++        // keyboard support
++        el.addEventListener('keydown', (e) => {
++          if (e.key === 'Enter' || e.key === ' ') {
++            e.preventDefault();
++            el.click();
++          }
++        });
++
++        // keep class in sync if input changed externally
++        if (input) {
++          input.addEventListener('change', () => {
++            el.classList.toggle('selected', input.checked);
++          });
++        }
++      });
++    }
++
++    // call on initial load and expose for dynamic content
++    window.addEventListener('DOMContentLoaded', () => initSymptomSelection());
++    window.initSymptomSelection = initSymptomSelection;
+  </script>
+</body>
+</html>

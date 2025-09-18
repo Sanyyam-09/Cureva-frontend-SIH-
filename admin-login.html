@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Login - CUREVA</title>
+  <link href="https://fonts.googleapis.com/css?family=Poppins:400,600&display=swap" rel="stylesheet">
+  <style>
+    body, html {
+      height: 100%;
+      margin: 0;
+      font-family: 'Poppins', Arial, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      color: #22334d;
+      overflow: hidden;
+    }
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      z-index: 0;
+    }
+    .login-container {
+      position: relative;
+      z-index: 1;
+      min-width: 350px;
+      max-width: 400px;
+      margin: 100px auto 0 auto;
+      background: rgba(255,255,255,0.97);
+      border-radius: 18px;
+      box-shadow: 0 8px 32px rgba(106,130,251,0.13);
+      padding: 40px 32px 32px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .login-title {
+      font-size: 2rem;
+      font-weight: bold;
+      margin-bottom: 28px;
+      letter-spacing: 1px;
+      color: #6a82fb;
+      text-align: center;
+    }
+    .login-form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .input-label {
+      font-size: 1rem;
+      color: #22334d;
+      margin-bottom: 2px;
+      font-weight: 500;
+    }
+    .input-field {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1.5px solid #c3cfe2;
+      background: #f5f7fa;
+      color: #22334d;
+      font-size: 1rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+    .input-field:focus {
+      border-color: #6a82fb;
+    }
+    .login-btn {
+      margin-top: 10px;
+      background: linear-gradient(90deg, #6a82fb 60%, #fc5c7d 100%);
+      border: none;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border-radius: 24px;
+      padding: 12px 0;
+      cursor: pointer;
+      transition: all 0.3s;
+      letter-spacing: 1px;
+      box-shadow: 0 2px 10px rgba(106,130,251,0.10);
+    }
+    .login-btn:hover {
+      background: linear-gradient(90deg, #fc5c7d 60%, #6a82fb 100%);
+      color: #fff;
+      transform: scale(1.04);
+    }
+    .forgot-link {
+      color: #fc5c7d;
+      text-decoration: none;
+      font-size: 0.98rem;
+      margin-top: 8px;
+      align-self: flex-end;
+      transition: text-decoration 0.2s;
+    }
+    .forgot-link:hover {
+      text-decoration: underline;
+    }
+    .essentials {
+      margin-top: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      align-items: center;
+    }
+    .essentials-btn {
+      background: transparent;
+      border: 1.5px solid #6a82fb;
+      color: #6a82fb;
+      border-radius: 20px;
+      padding: 8px 24px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin: 0 4px;
+      text-decoration: none;
+      display: inline-block;
+      font-weight: 500;
+    }
+    .essentials-btn:hover {
+      background: #6a82fb;
+      color: #fff;
+      border-color: #fc5c7d;
+    }
+    @media (max-width: 600px) {
+      .login-container {
+        margin: 40px 8px 0 8px;
+        padding: 28px 10px 20px 10px;
+        min-width: unset;
+        max-width: 98vw;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay"></div>
+  <div class="login-container">
+    <div class="login-title">Admin Login</div>
+    <form class="login-form" autocomplete="off">
+      <div class="input-group">
+        <label class="input-label" for="admin-id">Login ID</label>
+        <input class="input-field" type="text" id="admin-id" name="admin-id" placeholder="Enter your admin ID" required />
+      </div>
+      <div class="input-group">
+        <label class="input-label" for="admin-password">Password</label>
+        <input class="input-field" type="password" id="admin-password" name="admin-password" placeholder="Enter your password" required />
+      </div>
+      <a href="#" class="forgot-link">Forgot Password?</a>
+      <button type="submit" class="login-btn">Login</button>
+    </form>
+    <div class="essentials">
+      <a href="index.html" class="essentials-btn">Back to Home</a>
+      <a href="#" class="essentials-btn">Contact Support</a>
+    </div>
+  </div>
+</body>
+</html>

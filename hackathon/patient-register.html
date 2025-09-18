@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CUREVA - Patient Register</title>
+  <link href="https://fonts.googleapis.com/css?family=Poppins:400,600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      font-family: 'Poppins', Arial, sans-serif;
+      background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+      color: #eaf2ff;
+      overflow: hidden;
+    }
+    .bg-iframe {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: -3;
+      filter: brightness(0.6) contrast(1.02);
+    }
+    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at 20% 10%, rgba(255,255,255,0.02), rgba(0,0,0,0.45)); z-index: -2; pointer-events: none; }
+    .container { position: relative; z-index: 2; height: 100vh; display: flex; justify-content: center; align-items: center; padding: 24px; }
+    .register-box { background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)); backdrop-filter: blur(10px) saturate(1.05); padding: 36px 30px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 12px 36px rgba(16,12,41,0.55); text-align: center; width: 420px; color: #eaf2ff; animation: fadeIn 1s ease; max-height: 90vh; overflow-y: auto; }
+    .register-box h2 { margin-bottom: 18px; font-size: 26px; font-weight: 700; letter-spacing: 0.6px; color: #eaf2ff; }
+    .input-box { margin-bottom: 16px; text-align: left; }
+    .input-box label { display: block; font-size: 13px; margin-bottom: 6px; color: rgba(234,242,255,0.85); font-weight: 600; }
+    .input-box input, .input-box select, .input-box textarea { width: 100%; padding: 12px 14px; border-radius: 10px; outline: none; font-size: 15px; background: rgba(255,255,255,0.03); color: #eaf2ff; border: 1.2px solid rgba(255,255,255,0.06); transition: box-shadow 0.15s, border-color 0.15s; box-shadow: 0 4px 14px rgba(16,12,41,0.45) inset; }
+    .input-box input:focus, .input-box select:focus, .input-box textarea:focus { border-color: rgba(102,126,234,0.9); box-shadow: 0 8px 24px rgba(102,126,234,0.12); background: rgba(255,255,255,0.02); }
+    .btn { width: 100%; padding: 14px; border: none; border-radius: 25px; background: linear-gradient(90deg, #667eea 60%, #764ba2 100%); color: white; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform 0.18s ease, box-shadow 0.25s ease; box-shadow: 0 8px 30px rgba(102,126,234,0.12); letter-spacing: 0.6px; }
+    .btn:hover { transform: translateY(-3px) scale(1.01); box-shadow: 0 14px 40px rgba(118,75,162,0.18); }
+    .extra-links { margin-top: 12px; font-size: 13px; text-align: center; }
+    .extra-links a { color: #f093fb; text-decoration: none; }
+    #msg { display: none; margin: 10px 0; padding: 10px; border-radius: 6px; text-align: center; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+  <script src="api-config.js"></script>
+</head>
+<body>
+  <iframe src="cureva.html" class="bg-iframe" aria-hidden="true"></iframe>
+  <div class="overlay" aria-hidden="true"></div>
+
+  <div class="container">
+    <div class="register-box" role="main" aria-labelledby="registerHeading">
+      <h2 id="registerHeading">Patient Register</h2>
+      <div id="msg" aria-live="polite"></div>
+      <form id="registerForm" novalidate>
+        <div class="input-box">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" placeholder="Enter your full name" required>
+        </div>
+        <div class="input-box">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="Enter your email" required>
+        </div>
+        <div class="input-box">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Create a password" required>
+        </div>
+        <div class="input-box">
+          <label for="age">Age</label>
+          <input type="number" id="age" min="0" placeholder="Enter your age" required>
+        </div>
+        <div class="input-box">
+          <label for="gender">Gender</label>
+          <select id="gender" required>
+            <option value="" disabled selected>Select your gender</option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <button type="submit" class="btn">Register</button>
+      </form>
+      <div class="extra-links">
+        <p style="opacity:0.9">Already have an account? <a href="patient-login.html">Login</a></p>
+        <a href="index.html">Back to Home</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ensure API config available
+    if (typeof window.apiFetch !== 'function') {
+      window.API_BASE = 'https://2891ae93bf65.ngrok-free.app';
+      window.apiFetch = (path, opts) => {
+        if (/^https?:\/\//i.test(path)) return fetch(path, opts);
+        const p = path.startsWith('/') ? path : '/' + path;
+        return fetch(`${window.API_BASE}${p}`, opts);
+      };
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', async function(event) {
+      event.preventDefault();
+      const msgDiv = document.getElementById('msg');
+
+      const patientData = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value,
+        age: document.getElementById('age').value,
+        gender: document.getElementById('gender').value
+      };
+
+      try {
+        const response = await apiFetch('/api/auth/patient/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patientData)
+        });
+        const result = await response.json();
+        if (response.ok) {
+          msgDiv.textContent = result.message || 'Registration successful! Redirecting...';
+          msgDiv.style.color = '#4caf50';
+          msgDiv.style.display = 'block';
+          setTimeout(() => { window.location.href = 'patient-login.html'; }, 1500);
+        } else {
+          msgDiv.textContent = result.message || 'Registration failed.';
+          msgDiv.style.color = '#ff6b6b';
+          msgDiv.style.display = 'block';
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        msgDiv.textContent = 'Server error. Try again later.';
+        msgDiv.style.color = '#ff6b6b';
+        msgDiv.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>
